@@ -1,0 +1,93 @@
+name: Publish Chapter One
+on: workflow_dispatch
+permissions: {}
+concurrency:
+  group: chapter-one-pages
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    if: github.repository == 'JosiahHoo/jige-chapter-one-play' && github.event.repository.private == false
+    runs-on: ubuntu-latest
+    steps:
+      - name: Assemble the approved public game
+        env:
+          SOURCE_URL: https://jige-kaiju-yikeqiu.tech501896.chatgpt.site/
+          MANIFEST_SHA256: 62d7cf7ecd3e2b3ac4ebd79a9ad47c3f7434e2d5b4366c656f961b1c831132ad
+          BUNDLE_SHA256: 7a5b9419132d64b9800b1df26a4c7752c8c8fd32da53e51bd907cf33696937df
+          INDEX_GZIP: H4sIAAAAAAACCp1XTXPbRBi+M8N/EOJaVfngwEH2gVMuMBw4cF1La2vJSqvZXTsxJ0OHoekXgSSUTFxI6Ec6ENyU0sak+Zjhp1BLdk78BXa1ki1ZdkwYe8Ze7fv57PO++8p6xyE2bwZQc7mHy2+/ZclfDQO/VtI/d40l4DM9fgyBI341zfIgB5rtAsogL+l1XjXe1zM7PvBgSW8guBIQynXNJj6HvpBcQQ53Sw5sIBsa8eIa8hFHABvMBhiW5q+lWkYV8ZJNGpAWLXMXetCwCSY0Y/zdhfcWFhcXi+IOZDZFAUfEz4i/ad266O6FG497553e6+3eye6b1u3+wUGv2+r/uvvPyZ3wpBU+b4nlxc/3++s33rS+TExzxDEsjylrfx1pYxqWqSRjJYz8ZY1CXNIZb2LIXAgFMi6F1ZJeE2FetxnTZ4syG/rQCDBoQsr+o44EcYVQ7KTylpkcpVUhTjPBCyBfQ44KRtccwIEROxP6AfSRX0seesSRRyAzU76FMoO2RDfWZxzUhAFAETAwqMiQom43uvlN2D6Otp+lOkLLQY1YQzDN0cuWKdbFTeYCBxZ2ZfyQajYGjJV0t+4YnAQj04l+si1ydzxAl/NBjZ2fPn6geY/Cog8aE7IadM76p51e996gcxiebmVjEDqVOucpLqQu0syGrDZ1TdZeSU9XWRfhw8OLn14oF3pZrSTLLFNJT3VWIWR5tq9yuLMb/djuH57PNOiB4IPExJUyiNY2ZFU8eBR2XkUPvg3bh+HOmSAmchzol9VygnPLFGiPjttU551nRxIHEoYEG5u5089CAWrDmGVjoQDx2REP9u6EO7cE71gA/LJaWWa8mBTukK0ccFZg62Rm20C1pKwd5gGM411R4nbM+/hRVsadjwWSCiz0HHd+luMK4EJ1qe6MJX7zh+j7+9Hh5mCvNa2UGogDrFUJNOJ/Y2yX3izGKfFrsSPRPbzmR7KfyDzi5wrQ0e5S8Alc5fG+wjZfdMJoQEmNQsayOrrmgdWSPq9rDYDr4iDnxurm2Z/R2u00FctMbeQYNlbehSwZxNVZaSZNY0J2qkVfMb1UKc1vbm5ahsrvFTKcRsI65qgBJBELhOj/8kV/94/B+U54/ORyQqwGM4EK19f7xy9kd+0eT4ArE8enV8MspzkbOJVUtNa6aLdUNP8XvgQBUKcgcaG6mihNWi9eWchTReFCSnSNUVuoUm7awCe+KR9eX4EVkQDAPD1evagtSi8RGTbRkUxS3RhPiQeNZIfAIy8A9gjt5EI3kxt90gUfgEAMZfl6W9uPbnwlLsFo427vtJ2JW6SIbAwTadSAsgljxNMJAXDiITsNMdsJZYAJxCyAYBlSQ0wWk+/XfDeXQVII4og/HnZ8BUa+422ehY/2B/vfDdZ+H+w9FSkIHCTSCcBxx1kNJDGypsqTb8tM41txiV4ezpJDumfJlUFbcVqNQsgXMES/PQzbT8PnW6K59zdfh3eP/m49EV/B0wwhE2iLNa0yL15DVUJ45hLNXTcMNKAz8brJjjDLKLjs6uxvPR6cfx21D6LOS9GC+9unQ5KqrQJwlpkL6lLeNRDGYrT8EARj5JsyXOSNWaaccNVfR7xwEHVSGDq1PJvFk0oz3TDyc667kFFK9zJDlLuQSqZnQaEtps/8UWQhtTFhcHwsizZfDV4e5cCS+jJotVDvM4mWGMjrIg7VUuJXic/is1dC8bifjPkiQPWGJz//AislUpn3DQAA
+        run: |
+          python3 - <<'PY'
+          import base64
+          import concurrent.futures
+          import gzip
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import re
+          import time
+          from urllib.request import Request, urlopen
+
+          base = os.environ["SOURCE_URL"].rstrip("/") + "/"
+          dest = Path(os.environ["RUNNER_TEMP"]) / "jige-pages"
+          dest.mkdir()
+
+          def fetch(name):
+              request = Request(base + name, headers={"User-Agent": "jige-public-release-verification", "Cache-Control": "no-cache"})
+              for attempt in range(3):
+                  try:
+                      with urlopen(request, timeout=25) as response:
+                          return response.read()
+                  except OSError:
+                      if attempt == 2:
+                          raise
+                      time.sleep(1 + attempt)
+
+          manifest = fetch("offline.json")
+          if hashlib.sha256(manifest).hexdigest() != os.environ["MANIFEST_SHA256"]:
+              raise SystemExit("The public offline manifest differs from the approved release")
+          names = json.loads(manifest)
+          if not isinstance(names, list) or set(names) & {"offline.json", "sw.js"} or len(set(names)) != len(names):
+              raise SystemExit("Invalid offline manifest")
+          names = sorted([*names, "offline.json", "sw.js"])
+          if "index.html" not in names or any(not re.fullmatch(r"(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_.-]+\.(?:webp|mp3|wav|css|js|html|json)", name) for name in names):
+              raise SystemExit("Unexpected public asset path")
+
+          def collect(name):
+              if name == "offline.json":
+                  body = manifest
+              elif name == "index.html":
+                  # The upstream host adds per-request markup to HTML. Use the approved game entry point.
+                  body = gzip.decompress(base64.b64decode(os.environ["INDEX_GZIP"]))
+              else:
+                  body = fetch(name)
+              path = dest / name
+              path.parent.mkdir(parents=True, exist_ok=True)
+              path.write_bytes(body)
+              return name.encode() + b"\0" + hashlib.sha256(body).digest()
+
+          with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
+              digest = hashlib.sha256(b"".join(pool.map(collect, names))).hexdigest()
+          if digest != os.environ["BUNDLE_SHA256"]:
+              raise SystemExit("Public assets differ from the approved release: " + digest)
+          print(f"Verified {len(names)} published files: {digest}")
+          PY
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: ${{ runner.temp }}/jige-pages
+          retention-days: 1
+
+  deploy:
+    needs: collect
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
+      - uses: actions/deploy-pages@v4
+        id: deployment
